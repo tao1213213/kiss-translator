@@ -1,0 +1,1 @@
+(()=>{"use strict";(()=>{try{const t=Element.prototype.attachShadow;Element.prototype.attachShadow=function(){for(var o=arguments.length,a=new Array(o),e=0;e<o;e++)a[e]=arguments[e];const n=t.apply(this,a);return window.postMessage({type:"KISS_SHADOW_ROOT_CREATED"},"*"),n}}catch(t){console.warn("[KISS-Translator] shadowRootInjector unavailable",t)}})()})();

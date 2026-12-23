@@ -1,0 +1,38 @@
+{
+  "app_name": {
+    "message": "簡約翻譯"
+  },
+  "app_description": {
+    "message": "開源雙語對照翻譯擴充功能，支援網頁、YouTube雙語字幕、劃詞、圖片截圖、PDF/EPUB文件及本機離線AI翻譯。"
+  },
+  "translate_selection": {
+    "message": "翻譯 \"%s\""
+  },
+  "toggle_translate": {
+    "message": "切換網頁翻譯"
+  },
+  "toggle_translate_only": {
+    "message": "切換僅顯示譯文"
+  },
+  "toggle_style": {
+    "message": "切換樣式"
+  },
+  "open_options": {
+    "message": "開啟設定"
+  },
+  "open_tranbox": {
+    "message": "開啟彈出視窗"
+  },
+  "open_separate_window": {
+    "message": "打開獨立視窗"
+  },
+  "toggle_tranbox": {
+    "message": "切換劃詞翻譯"
+  },
+  "image_screenshot_command": {
+    "message": "截圖翻譯"
+  },
+  "translate_image": {
+    "message": "翻譯圖片"
+  }
+}

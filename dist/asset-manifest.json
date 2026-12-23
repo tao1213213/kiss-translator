@@ -1,0 +1,13 @@
+{
+  "popup.css": "/css/popup.css",
+  "popup.js": "/popup.js",
+  "options.js": "/options.js",
+  "background.js": "/background.js",
+  "content.js": "/content.js",
+  "injector-subtitle.js": "/injector-subtitle.js",
+  "injector-shadowroot.js": "/injector-shadowroot.js",
+  "file-bridge.js": "/file-bridge.js",
+  "page-shared-options-popup.js": "/page-shared-options-popup.js",
+  "popup.html": "/popup.html",
+  "options.html": "/options.html"
+}

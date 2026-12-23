@@ -1,0 +1,38 @@
+{
+  "app_name": {
+    "message": "KISS Translator"
+  },
+  "app_description": {
+    "message": "Open-source bilingual translator for webpages, YouTube subtitles, PDF/EPUB, screenshots, and offline Local AI."
+  },
+  "translate_selection": {
+    "message": "Translate \"%s\""
+  },
+  "toggle_translate": {
+    "message": "Toggle Translation"
+  },
+  "toggle_translate_only": {
+    "message": "Show translation only"
+  },
+  "toggle_style": {
+    "message": "Toggle Styles"
+  },
+  "open_options": {
+    "message": "Open Setting"
+  },
+  "open_tranbox": {
+    "message": "Open Popup Box"
+  },
+  "open_separate_window": {
+    "message": "Open Independent Window"
+  },
+  "toggle_tranbox": {
+    "message": "Toggle Translation Box"
+  },
+  "image_screenshot_command": {
+    "message": "Screenshot Translation"
+  },
+  "translate_image": {
+    "message": "Translate Image"
+  }
+}
