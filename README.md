@@ -8,6 +8,19 @@
 
 一个简约、开源的 [双语对照翻译扩展 & 油猴脚本](https://github.com/fishjar/kiss-translator)。
 
+> **本仓库（tao1213213/kiss-translator）的改造说明**
+>
+> 基于上游 `fishjar/kiss-translator` v2.2.10（GPL-3.0），在 `main` 分支上增加了 4 项可用性改造（相对上游 2 个提交）：
+>
+> - **一键启用 Index 翻译**：popup 顶部与设置页新增「一键启用 Index 翻译」按钮，1 次点击创建 OpenAI 兼容实例（B站 Index-Translate 35B 公网接口，逐段请求）并把全局规则、翻译框、输入框、字幕统一切到该实例；幂等可重复点击。
+> - **1s 引擎看门狗 + 失败提示 + 自动回退**：翻译请求发出 1s 内无输出即提示并并行回退到备用引擎；错误响应 ≤1s 可见提示；失败时工具栏徽标提示；全部失败时给出明确错误与重试。
+> - **整页冲突识别**：页面被夸克自带翻译 / 腾讯 Hy / 沉浸式翻译抢先翻译时，popup 给出准确原因（不再误报「无权限」），提供「强制翻译」与「重载并由 KISS 抢先翻译」引导。
+> - **默认引擎与健康态常显**：popup 显示当前默认引擎与最近成功/失败状态，失败时直达「切换引擎」。
+>
+> 另含：Custom/OpenAI 类型的后台 DNR 动态规则自动剥离 `Origin`（兼容会拦截扩展 Origin 的公网 API）。
+> 版本号为 2.2.11；构建：`pnpm build:chrome`，产物在 `build/chrome`。
+> 上游的 `.github/workflows` 未包含在本仓库（出于本机凭据 scope 限制），若要启用 Actions 请在仓库 Settings → Actions 中恢复。
+
 [kiss-translator.webm](https://github.com/fishjar/kiss-translator/assets/1157624/f7ba8a5c-e4a8-4d5a-823a-5c5c67a0a47f)
 
 ## 感谢以下赞助商对本项目的支持
