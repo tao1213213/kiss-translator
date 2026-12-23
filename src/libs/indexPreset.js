@@ -28,10 +28,12 @@ export const INDEX_PRESET_FIELDS = {
   url: "https://index-translate.bilibili.com/v1/chat/completions",
   key: "index",
   model: "Index-Translate-35B-A3B",
-  useBatchFetch: true,
+  // 实测：Index 35B 批量 JSON 偶发缺 id → “Translation IDs do not cover the input”，
+  // 改用逐段请求（non-batch）确保不漏译；fetchLimit 控制并发。
+  useBatchFetch: false,
   batchSize: 20,
   batchConcurrency: 10,
-  fetchLimit: 5,
+  fetchLimit: 6,
   temperature: 0,
   thinkingMode: "disabled",
   useStream: false,
