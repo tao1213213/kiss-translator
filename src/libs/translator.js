@@ -342,6 +342,9 @@ export class Translator {
   #isShadowRootJsInjected = false; //
   #mouseHoverEnabled = false; // 鼠标悬停翻译
   #enabled = false; // 全局默认状态
+  #forceTranslate = false; // R3 强制翻译：绕过 skipLangs/同语言跳过门
+  // R3 整页跳过原因（供 popup 区分「已是目标语言」「已被其它工具处理」与「无权限」）
+  #pageTransState = { skipped: false, reason: "", detectedLang: "" };
   #runId = 0; // 用于中止过期的异步请求
   #translationController = new AbortController();
 
@@ -3146,10 +3149,17 @@ export class Translator {
         this.#holdProcessGenerations.delete(node);
       }
       if (
+        !this.#forceTranslate &&
         deLang &&
         (isSameTranslationLanguage(deLang, toLang, translateVariants) ||
           skipLangs.includes(deLang))
       ) {
+        // R3：记录跳过原因（整页级状态，覆盖式写入即可），供 popup 给出准确文案。
+        this.#pageTransState = {
+          skipped: true,
+          reason: this.#hasOtherToolMarkers() ? "other-tool" : "target-lang",
+          detectedLang: deLang,
+        };
         // 保留处理状态，不做删除
         // this.#processedNodes.delete(node);
         return;
@@ -6100,9 +6110,11 @@ overflow-wrap: anywhere !important;`;
       : this.#enableMouseHover();
   }
 
-  // 开启翻译
-  enable() {
+  // 开启翻译。options.force=true 表示 R3 强制翻译：绕过语言跳过门。
+  enable(options = {}) {
     if (this.#editorPaused) return;
+    this.#forceTranslate = Boolean(options?.force);
+    this.#pageTransState = { skipped: false, reason: "", detectedLang: "" };
     // SPA restarts and popup replies read the switch while terminology is still loading.
     this.#rule.transOpen = "true";
 
@@ -6132,7 +6144,7 @@ overflow-wrap: anywhere !important;`;
                 this.#setting.uiLang
               );
               this.rescan();
-            } else this.enable();
+            } else this.enable(options);
           })
           .catch((error) =>
             logger.child("translator").warn("Unable to load terminology", error)
@@ -6204,8 +6216,36 @@ overflow-wrap: anywhere !important;`;
   // Explicitly switching off also cancels a start still waiting for the DOM or terminology.
   disable() {
     this.#rule.transOpen = "false";
+    this.#forceTranslate = false;
+    this.#pageTransState = { skipped: false, reason: "", detectedLang: "" };
     if (this.#enabled || this.#terminologyLoading)
       this.#deactivateTranslation();
+  }
+
+  // R3：返回整页翻译跳过状态（popup 据此给出准确的原因与动作）。
+  getPageTransState() {
+    return { ...this.#pageTransState };
+  }
+
+  // 其它翻译工具注入的典型 DOM 痕迹（沉浸式翻译节点/夸克自带翻译标记）。
+  // 仅作原因归类的启发式证据，未命中时归为“已是目标语言”，不误报“无权限”。
+  #hasOtherToolMarkers() {
+    try {
+      if (
+        document.querySelector(
+          "[data-immersive-translate-walked], .immersive-translate-target-wrapper, .immersive-translate-paragraph"
+        )
+      ) {
+        return true;
+      }
+      return Boolean(
+        document.querySelector(
+          "font[class*='quark'], [class*='quark-translate'], [data-quark-translation]"
+        )
+      );
+    } catch (_err) {
+      return false;
+    }
   }
 
   // Teardown is shared with SPA replacement and editor pauses. Keep the page preference intact.

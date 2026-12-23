@@ -803,7 +803,12 @@ describe("Popup default view", () => {
       await renderPopup("page");
       await flushEffects();
 
-      expect(container.textContent).toContain("popup_page_unavailable");
+      // R3：http(s) 页面在内容脚本不可用时改用“可能已被其它工具处理/页面限制访问”
+      // 的准确文案，并给出“重载并由 KISS 抢先翻译”引导（不再误报无权限）。
+      expect(container.textContent).toContain("popup_unavailable_other_tool");
+      expect(
+        container.querySelector('[data-kiss-reload-preempt="1"]')
+      ).not.toBeNull();
       const footer = container.querySelector(".kt-popup-bottom-actions");
       expect(footer.querySelector(".kt-popup-version").textContent).toBe(
         `v${process.env.REACT_APP_VERSION}`

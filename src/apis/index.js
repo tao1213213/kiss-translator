@@ -46,6 +46,7 @@ import {
   resolveSummaryPrompt,
 } from "../config";
 import { getSetting } from "../libs/storage";
+import { withEngineGuard } from "../libs/engineGuard";
 import { logger } from "../libs/log";
 import { sha256, withTimeout } from "../libs/utils";
 import {
@@ -634,7 +635,7 @@ const apiBuiltinAITranslate = async ({
  * @param {AbortSignal} params.signal AbortController 传导的取消控制信号
  * @returns {Promise<Object>} 最终解析出的翻译响应数据 (trText, srLang, srCode, isSame)
  */
-export const apiTranslate = async (args) => {
+export const apiTranslateUnguarded = async (args) => {
   const { scene = {}, terminologyTables, normalTermsApplied = false } = args;
   const api = args.apiSetting || DEFAULT_API_SETTING;
   if (!args.scene && !api.terms && !api.termsList?.length)
@@ -672,6 +673,14 @@ export const apiTranslate = async (args) => {
   args.onStreamChunk?.({ id: 0, text: restored.trText, isComplete: true });
   return restored;
 };
+
+/**
+ * 统一翻译入口（R2 守护版）：所有场景（整页/划词/输入框/字幕/文件）
+ * 都经过 1s 首输出看门狗 + 失败快速提示 + 自动回退。
+ * 守护逻辑不改变请求发出位置（仍由 background 代发，WAF 硬约束）。
+ */
+export const apiTranslate = (args) =>
+  withEngineGuard(args, apiTranslateUnguarded);
 
 const executeApiTranslate = async ({
   text,

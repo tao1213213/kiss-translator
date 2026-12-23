@@ -36,11 +36,15 @@ import {
   CMD_OPEN_SEPARATE_WINDOW,
   CLIENT_THUNDERBIRD,
   MSG_SET_LOGLEVEL,
+  MSG_ENGINE_HEALTH,
   MSG_CLEAR_CACHES,
   MSG_OPEN_SEPARATE_WINDOW,
   MSG_FIT_SEPARATE_WINDOW,
   MSG_UPDATE_SEPARATE_WINDOW_BOUNDS,
   STOKEY_SEPARATE_WINDOW,
+  STOKEY_SETTING,
+  OPT_TRANS_CUSTOMIZE,
+  OPT_TRANS_OPENAI,
   PORT_STREAM_FETCH,
   MSG_UPDATE_ICON,
   MSG_SHA256,
@@ -596,6 +600,65 @@ async function updateCspRules({ csplist, orilist }) {
   }
 }
 
+// 自定义 API 请求剥离 Origin 的 DNR 动态规则段（WAF 实测：带扩展 Origin 一律 412）。
+const CUSTOM_ORIGIN_RULE_START_ID = 20000;
+const CUSTOM_ORIGIN_RULE_END_ID = 29999;
+
+/**
+ * 为已启用且配置了 URL 的 Custom 服务生成剥离 Origin 的 DNR 规则，
+ * 使 background 发出的翻译请求不带扩展 Origin（请求仍由 background 代发）。
+ */
+async function syncCustomApiOriginRules() {
+  if (!browser?.declarativeNetRequest?.updateDynamicRules) return;
+  try {
+    const setting = await getSettingWithDefault();
+    const domains = new Set();
+    for (const api of setting.transApis || []) {
+      if (
+        (api.apiType !== OPT_TRANS_CUSTOMIZE &&
+          api.apiType !== OPT_TRANS_OPENAI) ||
+        api.isDisabled ||
+        !api.url?.trim()
+      )
+        continue;
+      try {
+        const u = new URL(api.url.trim());
+        if (/^https?:$/.test(u.protocol)) domains.add(u.hostname);
+      } catch (_err) {
+        // 非法 URL 不生成规则
+      }
+    }
+    const oldRules = await browser.declarativeNetRequest.getDynamicRules();
+    const removeRuleIds = oldRules
+      .filter(
+        (rule) =>
+          rule.id >= CUSTOM_ORIGIN_RULE_START_ID &&
+          rule.id <= CUSTOM_ORIGIN_RULE_END_ID
+      )
+      .map((rule) => rule.id);
+    const addRules = [...domains].sort().map((domain, index) => ({
+      id: CUSTOM_ORIGIN_RULE_START_ID + index,
+      priority: 1,
+      action: {
+        type: "modifyHeaders",
+        requestHeaders: [{ header: "Origin", operation: "remove" }],
+      },
+      condition: {
+        requestDomains: [domain],
+        resourceTypes: ["xmlhttprequest", "other"],
+      },
+    }));
+    if (removeRuleIds.length || addRules.length) {
+      await browser.declarativeNetRequest.updateDynamicRules({
+        removeRuleIds,
+        addRules,
+      });
+    }
+  } catch (err) {
+    logger.child("background").info("custom origin rules", err);
+  }
+}
+
 /**
  * 在 Thunderbird (雷鸟邮件客户端) 中注册脚本，实现邮件正文区域的注入翻译。
  */
@@ -648,6 +711,7 @@ browser.runtime.onInstalled.addListener(async () => {
 
   addContextMenus(contextMenuType);
   updateCspRules({ csplist, orilist });
+  syncCustomApiOriginRules();
   trySyncAllSubRules({ subrulesList });
 });
 
@@ -681,6 +745,7 @@ browser.runtime.onStartup.addListener(async () => {
   addContextMenus(contextMenuType);
 
   updateCspRules({ csplist, orilist });
+  syncCustomApiOriginRules();
   trySyncSelectedData();
   trySyncAllSubRules({ subrulesList });
 });
@@ -753,6 +818,17 @@ const messageHandlers = {
         };
       })()),
   [MSG_SET_LOGLEVEL]: (args) => logger.setLevel(args), // 修改运行时的日志记录等级
+  // R2：引擎失败时工具栏徽标显示“!”，成功后清除；用户不打开弹窗也能感知失败。
+  [MSG_ENGINE_HEALTH]: async ({ ok } = {}) => {
+    try {
+      await browser.action.setBadgeBackgroundColor({
+        color: ok ? "#2e7d32" : "#d32f2f",
+      });
+      await browser.action.setBadgeText({ text: ok ? "" : "!" });
+    } catch (err) {
+      logger.child("background").info("engine health badge", err);
+    }
+  },
   [MSG_CLEAR_CACHES]: () => tryClearCaches(), // 清空翻译缓存
   [MSG_OPEN_SEPARATE_WINDOW]: () => openSeparateWindowWithSavedBounds(), // 打开独立翻译小窗口
   [MSG_FIT_SEPARATE_WINDOW]: (args) => fitSeparateWindow(args), // Fit the separate window to its content.
@@ -977,6 +1053,14 @@ async function handleStreamFetch(port, args) {
  * 筛选流式专属端口名 PORT_STREAM_FETCH，监听 start 开始指令并启动 handleStreamFetch 异步流处理程序。
  */
 installPluginOriginRules();
+
+// R2 补充：SW 每次启动及设置变更时同步 Custom API 的 Origin 剥离规则。
+syncCustomApiOriginRules();
+browser?.storage?.onChanged?.addListener?.((changes, areaName) => {
+  if (areaName === "local" && changes?.[STOKEY_SETTING]) {
+    void syncCustomApiOriginRules();
+  }
+});
 installProviderRelay();
 browser.runtime.onConnect.addListener((port) => {
   if (port.name === PORT_FETCH) handleFetchPort(port, fetchHandle);

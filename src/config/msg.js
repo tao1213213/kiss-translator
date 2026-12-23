@@ -50,6 +50,7 @@ export const MSG_BUILTINAI_PROGRESS = "builtinai_progress"; // Chrome 内置模�
 export const MSG_LOCAL_AI_RPC = "local_ai_rpc";
 export const MSG_LOCAL_AI_CANCEL = "local_ai_cancel";
 export const MSG_SET_LOGLEVEL = "set_loglevel"; // 设置当前会话的日志等级
+export const MSG_ENGINE_HEALTH = "engine_health"; // 翻译引擎成败状态上报（后台据此更新工具栏徽标）
 export const MSG_CLEAR_CACHES = "clear_caches"; // 请求后台脚本清理本地翻译 HTTP 缓存
 export const MSG_OPEN_SEPARATE_WINDOW = "open_separate_window"; // 请求后台脚本开启独立窗口
 export const MSG_FIT_SEPARATE_WINDOW = "fit_separate_window"; // Fit the separate window after its content renders.

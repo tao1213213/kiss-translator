@@ -84,7 +84,11 @@ import useModelCatalog from "./useModelCatalog";
 import Box from "@mui/material/Box";
 import ReusableAutocomplete from "./ReusableAutocomplete";
 import TtsVoiceSelect from "./TtsVoiceSelect";
-import { OPT_TRANS_SYSTEM_TTS } from "../../config/apiConstants";
+import {
+  OPT_TRANS_SYSTEM_TTS,
+  OPT_TRANS_CUSTOMIZE,
+} from "../../config/apiConstants";
+import IndexPresetButton from "../../components/IndexPresetButton";
 import ShowMoreButton from "./ShowMoreButton";
 import {
   OPT_TRANS_DEEPLX,
@@ -2476,6 +2480,11 @@ export default function Apis() {
                 copyApi={handleCopyApi}
                 onDirtyChange={setDetailDirty}
               />
+              {selectedApiItem.api.apiType === OPT_TRANS_CUSTOMIZE && (
+                <Box sx={{ mt: 2, maxWidth: 420 }}>
+                  <IndexPresetButton />
+                </Box>
+              )}
             </Box>
           )}
         </Box>

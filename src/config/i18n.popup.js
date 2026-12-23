@@ -140,6 +140,87 @@ const labels = {
   popup_disable_site: ["在此网站停用", "Disable on this site", "在此網站停用"],
   popup_cache_cleared: ["已清除", "Cleared", "已清除"],
   popup_cache_failed: ["清除失败", "Clear failed", "清除失敗"],
+  // --- R1 一键 Index 预设 ---
+  popup_index_preset: [
+    "一键启用 Index 翻译",
+    "Enable Index translation in one click",
+    "一鍵啟用 Index 翻譯",
+  ],
+  popup_index_preset_active: [
+    "Index 翻译已启用 ✓",
+    "Index translation enabled ✓",
+    "Index 翻譯已啟用 ✓",
+  ],
+  popup_index_preset_working: ["启用中…", "Enabling…", "啟用中…"],
+  popup_index_preset_done: [
+    "已启用，翻译可用",
+    "Enabled. Translation is ready.",
+    "已啟用，翻譯可用",
+  ],
+  popup_index_preset_failed: [
+    "启用失败：{error} · 点击重试",
+    "Enable failed: {error} · Click to retry",
+    "啟用失敗：{error} · 點擊重試",
+  ],
+  // --- R2 失败快速提示与回退 ---
+  engine_slow_fallback: [
+    "{engine} 1s 无响应，正在回退到 {fallback}",
+    "{engine} silent for 1s, falling back to {fallback}",
+    "{engine} 1s 無回應，正在回退到 {fallback}",
+  ],
+  engine_slow_waiting: [
+    "{engine} 1s 无响应，仍在等待 · 可重试或切换引擎",
+    "{engine} silent for 1s, still waiting · Retry or switch engine",
+    "{engine} 1s 無回應，仍在等待 · 可重試或切換引擎",
+  ],
+  engine_error_fallback: [
+    "{engine} 翻译失败，正在回退到 {fallback}",
+    "{engine} failed, falling back to {fallback}",
+    "{engine} 翻譯失敗，正在回退到 {fallback}",
+  ],
+  engine_error_plain: [
+    "{engine} 翻译失败：{error}",
+    "{engine} translation failed: {error}",
+    "{engine} 翻譯失敗：{error}",
+  ],
+  engine_fallback_note: [
+    "已回退到 {engine}",
+    "Fell back to {engine}",
+    "已回退到 {engine}",
+  ],
+  // --- R3 整页冲突识别与强制翻译 ---
+  popup_page_translated_by_other: [
+    "页面已被其它翻译工具处理",
+    "This page was already translated by another tool",
+    "頁面已被其它翻譯工具處理",
+  ],
+  popup_page_already_target: [
+    "页面已是目标语言",
+    "This page is already in the target language",
+    "頁面已是目標語言",
+  ],
+  popup_force_translate: ["强制翻译", "Force translate", "強制翻譯"],
+  popup_reload_preempt: [
+    "重载并由 KISS 抢先翻译",
+    "Reload and let KISS translate first",
+    "重載並由 KISS 搶先翻譯",
+  ],
+  popup_reload_preempt_hint: [
+    "若原文已被其它工具替换，需重载页面让 KISS 抢先翻译",
+    "If the original text was replaced by another tool, reload so KISS translates first",
+    "若原文已被其它工具替換，需重載頁面讓 KISS 搶先翻譯",
+  ],
+  popup_unavailable_other_tool: [
+    "页面无法翻译：可能已被其它翻译工具处理，或页面限制扩展访问",
+    "Page cannot be translated: it may have been processed by another translation tool, or it restricts extension access",
+    "頁面無法翻譯：可能已被其它翻譯工具處理，或頁面限制擴展存取",
+  ],
+  // --- R4 默认引擎与健康状态 ---
+  popup_default_engine: ["默认引擎", "Default engine", "預設引擎"],
+  popup_engine_healthy: ["最近成功", "Last OK", "最近成功"],
+  popup_engine_failing: ["最近失败", "Last failed", "最近失敗"],
+  popup_engine_unknown: ["未使用", "Not used yet", "未使用"],
+  popup_switch_engine: ["切换引擎", "Switch engine", "切換引擎"],
 };
 
 // Provide English fallbacks for languages without popup-specific translations.

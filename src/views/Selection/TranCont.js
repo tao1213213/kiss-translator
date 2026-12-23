@@ -22,6 +22,10 @@ import {
   OPT_TRANS_GOOGLE,
 } from "../../config";
 import { getI18n, useI18n } from "../../hooks/I18n";
+import {
+  ENGINE_ALERT_EVENT,
+  engineAlertText,
+} from "../../libs/engineGuard";
 import { parseMathInText } from "../../libs/mathParse";
 import CopyBtn from "./CopyBtn";
 import { BrowserTtsBtn } from "./AudioBtn";
@@ -277,6 +281,8 @@ export default function TranCont({
   const [trText, setTrText] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // R2：回退成功后的简短注明（“已回退到 X”），与错误态互斥展示。
+  const [alertNote, setAlertNote] = useState("");
   const [attemptRevision, setAttemptRevision] = useState(requestRevision);
   const [retryRevision, setRetryRevision] = useState(0);
   const requestPendingRef = useRef(false);
@@ -319,12 +325,38 @@ export default function TranCont({
     (coordinatesBuiltinSource || waitForSourceDetection) &&
     sourceDetectionPending;
 
+  // R2：引擎守护即时提示（1s 无响应 / 错误响应 / 已回退）。
+  // 看门狗提示先于回退完成出现；若主引擎慢但最终成功，成功分支会清除错误态。
+  useEffect(() => {
+    const handler = (event) => {
+      const detail = event?.detail;
+      if (!detail || detail.apiSlug !== apiSlug) return;
+      const name = apiSetting?.apiName || detail.apiSlug;
+      if (detail.type === "recovered") {
+        setError("");
+        setAlertNote(engineAlertText(i18n.language, detail, name));
+        return;
+      }
+      // R2：1s 无响应属于“仍在等待”的软提示（非红错），主引擎慢但最终成功时
+      // 由成功分支清除；真正错误响应才进入错误态。
+      if (detail.type === "slow") {
+        setAlertNote(engineAlertText(i18n.language, detail, name));
+        return;
+      }
+      setAlertNote("");
+      setError(engineAlertText(i18n.language, detail, name));
+    };
+    window.addEventListener(ENGINE_ALERT_EVENT, handler);
+    return () => window.removeEventListener(ENGINE_ALERT_EVENT, handler);
+  }, [apiSlug, apiSetting?.apiName, i18n.language]);
+
   useEffect(() => {
     requestPendingRef.current = false;
     if (!text?.trim() || !apiSetting) {
       setTrText("");
       setLoading(false);
       setError("");
+      setAlertNote("");
       return;
     }
 
@@ -385,6 +417,7 @@ export default function TranCont({
         setLoading(true);
         setTrText("");
         setError("");
+        setAlertNote("");
 
         const translate = (requestText, requestFromLang = fromLang) =>
           apiTranslate({
@@ -412,6 +445,9 @@ export default function TranCont({
             : await translate(text);
 
         if (active) {
+          // 成功即清除看门狗/回退期间出现的临时错误态（慢网下主引擎晚到成功）。
+          setError("");
+          setAlertNote("");
           setTrText(
             isSame
               ? ""
@@ -611,6 +647,11 @@ export default function TranCont({
             </>
           )}
         </div>
+        {alertNote && !error && (
+          <div className="kt-popup-text-result__note" role="status">
+            {alertNote}
+          </div>
+        )}
         <span
           role="status"
           aria-live="polite"

@@ -14,6 +14,7 @@ import {
   STOKEY_BDAUTH,
   STOKEY_RULESCACHE_PREFIX,
   STOKEY_DISABLED_SUB_RULES,
+  STOKEY_ENGINE_HEALTH,
   DEFAULT_SETTING,
   DEFAULT_RULES,
   GLOBLA_RULE,
@@ -841,6 +842,13 @@ export const removeDisabledSubRules = async (url) => {
     await setObj(STOKEY_DISABLED_SUB_RULES, raw);
   }
 };
+
+// --- 翻译引擎健康状态 (Engine Health) 存取 ---
+// 记录各引擎最近一次成功/失败，供 popup 常显健康态与失败提示使用；
+// 与用户配置分离存放，避免污染 setting/rules 的同步与迁移逻辑。
+export const getEngineHealth = async () =>
+  (await getObj(STOKEY_ENGINE_HEALTH)) || {};
+export const putEngineHealth = (obj) => putObj(STOKEY_ENGINE_HEALTH, obj);
 
 // --- 悬浮球 (Fab Button) 位置及偏好存取 ---
 export const getFab = () => getObj(STOKEY_FAB);

@@ -464,6 +464,7 @@ export default class TranslatorManager {
       },
       isTopFrame: !this.#isIframe,
       document: this.#documentInfo,
+      pageTransState: this._translator?.getPageTransState?.() || null,
     };
   }
 
@@ -1134,7 +1135,7 @@ export default class TranslatorManager {
       case MSG_TRANS_TOGGLE:
         if (typeof args?.enabled === "boolean") {
           args.enabled
-            ? this._translator?.enable()
+            ? this._translator?.enable({ force: Boolean(args.force) })
             : this._translator?.disable();
         } else {
           this._translator?.toggle();

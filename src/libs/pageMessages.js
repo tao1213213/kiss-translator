@@ -107,6 +107,10 @@ export function readPageMessage(raw, isFrame, setting) {
       if (enabled !== undefined) {
         if (typeof enabled !== "boolean") return;
         args = { enabled };
+        // R3：强制翻译标记需随 iframe 转发保留，否则子框架仍会被 skipLangs 跳过。
+        if (action === MSG_TRANS_TOGGLE && typeof input.force === "boolean") {
+          args.force = input.force;
+        }
       }
     }
   } else if (action === MSG_OPEN_TRANBOX) {

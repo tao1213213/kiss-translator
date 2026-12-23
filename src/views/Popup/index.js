@@ -14,10 +14,12 @@ import Tabs from "@mui/material/Tabs";
 import { sendBgMsg } from "../../libs/msg";
 import { useI18n } from "../../hooks/I18n";
 import Header from "./Header";
+import IndexPresetButton from "../../components/IndexPresetButton";
 import {
   MSG_OPEN_OPTIONS,
   MSG_OPEN_SEPARATE_WINDOW,
   MSG_FIT_SEPARATE_WINDOW,
+  MSG_SAVE_RULE,
   SEPARATE_WINDOW_CONTENT_WIDTH,
   CLIENT_THUNDERBIRD,
   STOKEY_SETTING,
@@ -450,6 +452,7 @@ export default function Popup() {
     isTopFrame,
     isDisabledPage,
     document: documentInfo,
+    pageTransState,
   } = data || {};
   const popupShellRef = useRef(null);
   const popupChromeRef = useRef(null);
@@ -519,6 +522,32 @@ export default function Popup() {
       logger.child("popup").error("open options page from popup", err);
     }
   }, []);
+
+  // R3/D5：页面已被其它工具先行翻译导致内容脚本不可用时，
+  // 一键为该站点写入 transOpen=true 规则并重载页面，由 KISS 抢先翻译。
+  // 不改动夸克/Hy 的全局配置，只动 KISS 自己的站点规则。
+  const rawTabUrl = tab?.url || documentInfo?.url || "";
+  let preemptPattern = "";
+  try {
+    const parsed = new URL(rawTabUrl);
+    if (/^https?:$/.test(parsed.protocol)) preemptPattern = `${parsed.origin}/*`;
+  } catch (_err) {
+    preemptPattern = "";
+  }
+  const handleReloadPreempt = useCallback(async () => {
+    if (!preemptPattern || !Number.isInteger(tab?.id)) return;
+    try {
+      const response = await sendBgMsg(MSG_SAVE_RULE, {
+        pattern: preemptPattern,
+        transOpen: "true",
+      });
+      if (response?.error) throw new Error(response.error);
+      await browser.tabs.reload(tab.id);
+      window.close();
+    } catch (err) {
+      logger.child("popup").error("reload preempt", err);
+    }
+  }, [preemptPattern, tab?.id]);
 
   const openSeparateWindow = useCallback(() => {
     sendBgMsg(MSG_OPEN_SEPARATE_WINDOW);
@@ -613,6 +642,11 @@ export default function Popup() {
       >
         {/* Page actions live as long as this document generation, including
             while the user visits text translation and an action settles. */}
+        {!isSeparate && (
+          <div className="kt-popup-preset-bar" style={{ padding: "8px 12px 0" }}>
+            <IndexPresetButton />
+          </div>
+        )}
         {rule && setting ? (
           <PopupCont
             key={generation}
@@ -626,6 +660,7 @@ export default function Popup() {
             rule={rule}
             setting={setting}
             setRule={setRule}
+            pageTransState={pageTransState}
           />
         ) : isLoading ? (
           <div
@@ -638,7 +673,28 @@ export default function Popup() {
         ) : (
           <>
             <div className="kt-popup-empty">
-              <span>{i18n("popup_page_unavailable")}</span>
+              <span>
+                {preemptPattern
+                  ? i18n("popup_unavailable_other_tool")
+                  : i18n("popup_page_unavailable")}
+              </span>
+              {preemptPattern && (
+                <div className="kt-popup-empty__reload">
+                  <Button
+                    variant="contained"
+                    size="small"
+                    data-kiss-reload-preempt="1"
+                    onClick={() => {
+                      void handleReloadPreempt();
+                    }}
+                  >
+                    {i18n("popup_reload_preempt")}
+                  </Button>
+                  <div className="kt-popup-empty__hint">
+                    {i18n("popup_reload_preempt_hint")}
+                  </div>
+                </div>
+              )}
               <div className="kt-popup-empty__actions">
                 <Button
                   variant="text"

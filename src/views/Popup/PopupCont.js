@@ -34,6 +34,7 @@ import {
   getCurTab,
 } from "../../libs/msg";
 import { isExt } from "../../libs/client";
+import { browser } from "../../libs/browser";
 import { useI18n } from "../../hooks/I18n";
 import {
   MSG_TRANS_TOGGLE,
@@ -47,7 +48,9 @@ import {
   OPT_LANGS_TO_REVERSED as OPT_LANGS_TO,
 } from "../../config";
 import { saveRule } from "../../libs/rules";
-import { getRulesWithDefault } from "../../libs/storage";
+import { getRulesWithDefault, getEngineHealth } from "../../libs/storage";
+import { ENGINE_ALERT_EVENT, engineAlertText } from "../../libs/engineGuard";
+import { GLOBAL_KEY, STOKEY_ENGINE_HEALTH, STOKEY_RULES } from "../../config";
 import { logger } from "../../libs/log";
 import { getDomainOptions } from "../../libs/url";
 import {
@@ -153,9 +156,49 @@ export default function PopupCont({
   isTopFrame = true,
   isContent = false,
   isDisabledPage = false,
+  pageTransState = null,
 }) {
   const i18n = useI18n();
   const { setting: contextSetting, updateSetting } = useSetting();
+  // R4：默认引擎（全局规则 apiSlug）与健康状态常显数据源。
+  // 直接读存储 + 监听变化，不引入 hooks/Rules 模块链（避免测试/轻量上下文连带加载）。
+  const [globalRules, setGlobalRules] = useState([]);
+  const [engineHealth, setEngineHealth] = useState({});
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const [rules, health] = await Promise.all([
+          getRulesWithDefault(),
+          getEngineHealth(),
+        ]);
+        if (!active) return;
+        setGlobalRules(rules || []);
+        setEngineHealth(health || {});
+      } catch (err) {
+        logger.child("popup").info("load engine health", err);
+      }
+    };
+    void load();
+    const listener = (changes) => {
+      if (changes && (changes[STOKEY_ENGINE_HEALTH] || changes[STOKEY_RULES]))
+        void load();
+    };
+    try {
+      browser?.storage?.onChanged?.addListener?.(listener);
+    } catch (_err) {
+      // 非扩展环境无 storage.onChanged。
+    }
+    return () => {
+      active = false;
+      try {
+        browser?.storage?.onChanged?.removeListener?.(listener);
+      } catch (_err) {
+        // ignore
+      }
+    };
+  }, []);
+  const [engineAlert, setEngineAlert] = useState(null);
   const shortcutMap = useOverviewShortcuts(setting);
   const [domainOptions, setDomainOptions] = useState([]);
   const [selectedDomain, setSelectedDomain] = useState("");
@@ -538,7 +581,7 @@ export default function PopupCont({
   }, [putRuleValues]);
 
   const handleTransToggle = useCallback(
-    async (enabled) => {
+    async (enabled, extraArgs) => {
       if (
         !canTranslatePage ||
         isInCurrentBlacklist ||
@@ -562,6 +605,7 @@ export default function PopupCont({
       try {
         const response = await dispatchPageAction(MSG_TRANS_TOGGLE, {
           enabled,
+          ...(extraArgs || {}),
         });
         if (!activeRef.current) return;
         const confirmed = response?.rule?.transOpen;
@@ -814,6 +858,22 @@ export default function PopupCont({
     );
     return () => cancelAnimationFrame(frame);
   }, [openMenu?.name]);
+  // R3/D5：不可逆抢先翻译时的一键引导——只为本站写入 transOpen=true 规则并重载，
+  // 让 KISS 在页面加载最早期抢先翻译；不改夸克/Hy 的全局配置。
+  const handleReloadPreempt = useCallback(async () => {
+    if (!selectedDomain || !isExt || !Number.isInteger(targetTab?.id)) return;
+    try {
+      const response = await sendBgMsg(MSG_SAVE_RULE, {
+        pattern: selectedDomain,
+        transOpen: "true",
+      });
+      if (response?.error) throw new Error(response.error);
+      await browser.tabs.reload(targetTab.id);
+      window.close();
+    } catch (error) {
+      logger.child("popup").error("reload preempt", error);
+    }
+  }, [selectedDomain, targetTab?.id]);
   const showMenu = (name, event) =>
     setOpenMenu({ name, anchor: event.currentTarget });
   const dirtyDot = (name) =>
@@ -834,6 +894,65 @@ export default function PopupCont({
       : saved
         ? CheckRoundedIcon
         : BookmarkAddRoundedIcon;
+
+  // R4：默认引擎 = 全局规则 apiSlug；健康态来自引擎守护写入的存储。
+  const globalRule = (globalRules || []).find(
+    (item) => item.pattern === GLOBAL_KEY
+  );
+  const defaultEngineSlug = globalRule?.apiSlug || "";
+  const defaultEngineApi = configuredApis.find(
+    (api) => api.apiSlug === defaultEngineSlug
+  );
+  const defaultEngineName =
+    defaultEngineApi?.apiName || defaultEngineSlug || "-";
+  const defaultHealth = defaultEngineSlug
+    ? engineHealth[defaultEngineSlug]
+    : null;
+  const healthText = !defaultHealth
+    ? i18n("popup_engine_unknown")
+    : defaultHealth.ok
+      ? i18n("popup_engine_healthy")
+      : i18n("popup_engine_failing");
+  const healthState = !defaultHealth
+    ? "unknown"
+    : defaultHealth.ok
+      ? "ok"
+      : "fail";
+
+  // R2：监听引擎守护的可见提示（慢/错/已回退），与当前站点引擎匹配才展示。
+  useEffect(() => {
+    const handler = (event) => {
+      const detail = event?.detail;
+      if (!detail || detail.apiSlug !== rule?.apiSlug) return;
+      const api = configuredApisRef.current.find(
+        (item) => item.apiSlug === detail.apiSlug
+      );
+      const text = engineAlertText(
+        i18n.language,
+        detail,
+        api?.apiName || detail.apiSlug
+      );
+      if (detail.type === "recovered") {
+        setEngineAlert({ type: "recovered", text });
+        resetLater("engineAlert", () => setEngineAlert(null));
+        return;
+      }
+      setEngineAlert({ type: detail.type, text, fallbackSlug: detail.fallbackSlug });
+      resetLater("engineAlert", () => setEngineAlert(null));
+    };
+    window.addEventListener(ENGINE_ALERT_EVENT, handler);
+    return () => window.removeEventListener(ENGINE_ALERT_EVENT, handler);
+  }, [rule?.apiSlug, i18n.language, resetLater]);
+
+  // R3：整页被跳过（已被其它工具翻译 / 已是目标语言）时的准确提示与强制翻译。
+  const skippedState =
+    pageTransState?.skipped && !translationEnabled && hasEnabledServices
+      ? pageTransState
+      : null;
+  const skippedText =
+    skippedState?.reason === "other-tool"
+      ? i18n("popup_page_translated_by_other")
+      : i18n("popup_page_already_target");
 
   return (
     <section className="kt-popup-content">
@@ -972,6 +1091,70 @@ export default function PopupCont({
           </span>
         </div>
       </div>
+      {/* R4：默认引擎与健康状态常显；失败时直达切换引擎 */}
+      <div className="kt-popup-engine-status" data-kiss-engine-status="1">
+        <span className="kt-popup-engine-status__name">
+          {i18n("popup_default_engine")}：{defaultEngineName}
+        </span>
+        <span
+          className={`kt-popup-engine-status__health kt-popup-engine-status__health--${healthState}`}
+          role="status"
+        >
+          {healthText}
+        </span>
+        {healthState === "fail" && hasEnabledServices && (
+          <button
+            type="button"
+            className="kt-popup-engine-status__switch"
+            onClick={(event) => showMenu("service", event)}
+          >
+            {i18n("popup_switch_engine")}
+          </button>
+        )}
+      </div>
+      {engineAlert && (
+        <div
+          className={`kt-popup-engine-alert kt-popup-engine-alert--${engineAlert.type}`}
+          role="alert"
+          data-kiss-engine-alert={engineAlert.type}
+        >
+          <span>{engineAlert.text}</span>
+          {hasEnabledServices && (
+            <button
+              type="button"
+              onClick={(event) => showMenu("service", event)}
+            >
+              {i18n("popup_switch_engine")}
+            </button>
+          )}
+        </div>
+      )}
+      {skippedState && (
+        <div
+          className="kt-popup-skipped"
+          role="status"
+          data-kiss-skipped-reason={skippedState.reason}
+        >
+          <span>{skippedText}</span>
+          <div className="kt-popup-skipped__actions">
+            <button
+              type="button"
+              data-kiss-force-translate="1"
+              onClick={() => void handleTransToggle(true, { force: true })}
+            >
+              {i18n("popup_force_translate")}
+            </button>
+            <button
+              type="button"
+              data-kiss-reload-preempt="1"
+              title={i18n("popup_reload_preempt_hint")}
+              onClick={() => void handleReloadPreempt()}
+            >
+              {i18n("popup_reload_preempt")}
+            </button>
+          </div>
+        </div>
+      )}
       <div className="kt-popup-settings-grid" aria-disabled={blockedControls}>
         <div className="kt-popup-services-block">
           {hasEnabledServices ? (

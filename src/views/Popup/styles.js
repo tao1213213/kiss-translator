@@ -316,6 +316,25 @@ button:active > .kt-popup-switch[data-checked="true"]::after { left: 21px; }
 .kt-popup-shell--window .kt-popup-text-panel { padding: 0; animation: none; }
 .kt-popup-empty { min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; color: var(--kt-onv); text-align: center; }
 .kt-popup-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.kt-popup-empty__reload { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.kt-popup-empty__hint { font-size: 11px; color: var(--kt-onv); }
+
+/* R1–R4：一键预设、默认引擎健康态、跳过提示与引擎告警 */
+.kt-popup-preset-bar { padding: 8px 12px 0; }
+.kt-index-preset__status { margin-top: 4px; font-size: 11px; color: var(--kt-onv); }
+.kt-index-preset__status--error { color: var(--kt-errc); }
+.kt-popup-engine-status { display: flex; align-items: center; gap: 8px; padding: 6px 12px 0; font-size: 11px; color: var(--kt-popup-muted); }
+.kt-popup-engine-status__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kt-popup-engine-status__health { flex: none; font-weight: 600; }
+.kt-popup-engine-status__health--ok { color: #2e7d32; }
+.kt-popup-engine-status__health--fail { color: var(--kt-errc); }
+.kt-popup-engine-status__switch { margin-left: auto; border: 0; background: none; color: var(--kt-pri); cursor: pointer; font-size: 11px; font-weight: 600; padding: 0; }
+.kt-popup-engine-alert { display: flex; align-items: center; gap: 8px; margin: 4px 12px 0; padding: 6px 10px; border-radius: 8px; font-size: 11.5px; background: color-mix(in srgb, var(--kt-errc) 10%, transparent); color: var(--kt-errc); }
+.kt-popup-engine-alert--recovered { background: color-mix(in srgb, #2e7d32 12%, transparent); color: #2e7d32; }
+.kt-popup-engine-alert button { margin-left: auto; border: 0; background: none; color: inherit; cursor: pointer; font-size: 11.5px; font-weight: 600; padding: 0; }
+.kt-popup-skipped { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 12px 0; padding: 6px 10px; border-radius: 8px; font-size: 11.5px; background: color-mix(in srgb, var(--kt-pri) 8%, transparent); }
+.kt-popup-skipped__actions { display: flex; gap: 8px; margin-left: auto; }
+.kt-popup-skipped__actions button { border: 1px solid var(--kt-linev); background: var(--kt-sf0); color: var(--kt-on); border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
 
 /* Results extend the document instead of sharing a nested scrolling pane. */
 html.kt-toolbar-popup--text { overflow-y: auto; }
